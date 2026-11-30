@@ -27,7 +27,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Lancer les tests unitaires
-        run: pytest -v
+        run: python -m pytest -v
 
       - name: Calculer le tag de l'image (SHA court)
         id: vars
