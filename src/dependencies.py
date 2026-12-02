@@ -18,7 +18,7 @@ def current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_
     return user
 
 def contributor(user: User = Depends(current_user)) -> User:
-    if user.role not in ("CONTRIBUTOR", "ADMIN"):
+    if user.role != "CONTRIBUTOR":
         raise HTTPException(status_code=403, detail="Accès contributeur requis")
     return user
 

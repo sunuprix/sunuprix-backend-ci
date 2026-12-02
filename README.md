@@ -1,6 +1,6 @@
 # SunuPrix — Backend B1
 
-API REST FastAPI + PostgreSQL pour consulter et comparer des observations de prix dans les marchés sénégalais. Les données de démonstration sont explicitement fictives. **Aucune gestion de photo n'est incluse.**
+API REST FastAPI + PostgreSQL pour consulter et comparer des observations de prix dans les marchés sénégalais. Les données de démonstration sont explicitement fictives. Les photos facultatives sont validées, stockées hors SQL sous un nom généré et servies avec un lien signé temporaire.
 
 ## Compatibilité avec le dépôt d'équipe / CI B3
 
@@ -74,6 +74,8 @@ pytest -q
 
 Les tests utilisent SQLite en mémoire et remplacent la dépendance DB; ils ne nécessitent pas un serveur PostgreSQL. Les tests PostgreSQL de déploiement doivent aussi être effectués dans l'environnement de l'équipe.
 
+Les uploads sont enregistrés dans `UPLOAD_DIR` (par défaut `uploads/`, exclu de Git). En production, configurez ce chemin vers un volume de fichiers persistant et sauvegardé.
+
 ## Contrat API implémenté
 
 | Méthode | Route | Accès | Fonction |
@@ -84,10 +86,10 @@ Les tests utilisent SQLite en mémoire et remplacent la dépendance DB; ils ne n
 | GET | `/api/markets` | Public | Marchés |
 | GET | `/api/prices` | Public | Observations APPROVED uniquement |
 | GET | `/api/prices/compare/{product_id}` | Public | Comparaison APPROVED triée par prix croissant + plus bas relevé |
-| GET | `/api/prices/search?q=...` | Public | Recherche produits et observations approuvées |
+| GET | `/api/prices/search?q=...&category_id=...` | Public | Recherche de produits, filtrable par catégorie |
 | POST | `/api/auth/register` | Public | Inscription CONTRIBUTOR seulement |
 | POST | `/api/auth/login` | Public | Connexion et émission JWT |
-| POST | `/api/prices` | Contributor | Soumission PENDING, contrôles prix/date/produit/marché/doublon/anomalie |
+| POST | `/api/prices` | Contributor | Soumission PENDING, contrôles prix/date/produit/marché/doublon/anomalie et photo multipart facultative |
 | GET | `/api/me/prices` | Contributor | Ses observations et statuts |
 | GET | `/api/admin/prices/pending` | Admin | File de modération |
 | POST | `/api/admin/prices/{id}/approve` | Admin | Approbation et audit |
@@ -112,7 +114,7 @@ Les tests utilisent SQLite en mémoire et remplacent la dépendance DB; ils ne n
 - Toute contribution commence en `PENDING`; seuls les relevés `APPROVED` sont publics.
 - Comparaison d'un même produit entre marchés; prix croissant; date, unité, marché, source et fraîcheur sont renvoyés.
 - Les prix sont datés et ne sont jamais présentés comme garantis ou officiels.
-- Pas de photos, pas d'upload multipart, pas de colonne photo.
+- Les photos acceptées sont JPEG, PNG ou WebP valides (5 Mo maximum); seuls les identifiants de fichiers sont enregistrés en base.
 
 ## CI / GitHub
 

@@ -1,4 +1,4 @@
-# SunuPrix — Modélisation B1 (photos supprimées)
+# SunuPrix — Modélisation B1
 
 ## MCD (entités et cardinalités)
 - CATEGORY (1) — (N) PRODUCT
@@ -26,7 +26,7 @@ Un prix n'est pas une propriété du produit. Il est une observation datée et l
 `id PK`, `name`, `area`, `zone`, `latitude NULL`, `longitude NULL`, `active`
 
 ### price_records
-`id PK`, `product_id FK`, `market_id FK`, `contributor_id FK`, `price NUMERIC(12,2) CHECK > 0`, `observed_at`, `source_note`, `status`, `created_at`
+`id PK`, `product_id FK`, `market_id FK`, `contributor_id FK`, `price NUMERIC(12,2) CHECK > 0`, `observed_at`, `source_note`, `photo_path NULL`, `status`, `created_at`
 
 ### price_reviews
 `id PK`, `price_record_id FK`, `admin_id FK`, `decision`, `reason`, `reviewed_at`
@@ -35,7 +35,7 @@ Un prix n'est pas une propriété du produit. Il est une observation datée et l
 `id PK`, `actor_id nullable FK`, `action`, `entity`, `entity_id`, `timestamp`, `metadata_json`
 
 ## Photo
-Le champ `photo_path` et tout payload multipart sont retirés de cette implémentation conformément à la décision de l'équipe. Le `source_note` reste présent.
+La photo est facultative. L'API accepte les images JPEG, PNG et WebP valides (5 Mo maximum), génère un nom aléatoire et stocke le fichier hors SQL. Seul ce nom est conservé dans `photo_path`; l'API émet une URL signée temporaire sans exposer le chemin local.
 
 
 ## Statuts

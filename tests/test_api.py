@@ -43,7 +43,7 @@ def seed(client):
 
 
 def token(c, user, password):
-    response = c.post("/api/auth/login", json={"username_or_email": user, "password": password})
+    response = c.post("/api/auth/login", json={"username": user, "password": password})
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 
@@ -69,6 +69,7 @@ def test_submit_pending_then_admin_approve_and_public_compare(client):
     assert c.get("/api/prices").json() == []
     approved_response = c.post(f"/api/admin/prices/{rec_id}/approve", headers={"Authorization": f"Bearer {admin_token}"})
     assert approved_response.status_code == 200, approved_response.text
+    assert approved_response.json()["reason"] is None
     public = c.get(f"/api/prices/compare/{ids['product']}").json()
     assert len(public["observations"]) == 1
     assert public["lowest_observation"]["price"] == 1000.0
@@ -86,7 +87,13 @@ def test_anonymous_submit_and_non_admin_moderation_forbidden(client):
     contributor_token = token(c, "contrib", "ContribPass123!")
     submission = c.post("/api/prices", json=payload, headers={"Authorization": f"Bearer {contributor_token}"})
     assert submission.status_code == 201
+    pending = c.get("/api/admin/prices/pending", headers={"Authorization": f"Bearer {token(c, 'admin', 'AdminPass123!')}"}).json()[0]
+    assert pending["contributor_username"] == "contrib"
+    assert isinstance(pending["alerts"], list)
+    assert pending["photo_url"] is None
     assert c.get("/api/admin/prices/pending", headers={"Authorization": f"Bearer {contributor_token}"}).status_code == 403
+    admin_token = token(c, "admin", "AdminPass123!")
+    assert c.post("/api/prices", json=payload, headers={"Authorization": f"Bearer {admin_token}"}).status_code == 403
 
 
 def test_duplicate_submission_rejected(client):
@@ -105,7 +112,7 @@ def test_search_and_rejection(client):
     record_id = c.post("/api/prices", json=payload, headers={"Authorization": f"Bearer {contributor_token}"}).json()["id"]
     response = c.post(f"/api/admin/prices/{record_id}/reject", json={"reason": "Motif test"}, headers={"Authorization": f"Bearer {admin_token}"})
     assert response.status_code == 200
-    assert c.get("/api/prices/search?q=Riz").json()["results"][0]["observations"] == []
+    assert c.get("/api/prices/search?q=Riz").json()[0]["id"] == ids["product"]
     from src.models import AuditLog, PriceReview
     db = Session()
     assert db.query(PriceReview).filter_by(price_record_id=record_id, decision="REJECTED", reason="Motif test").count() == 1
@@ -163,6 +170,41 @@ def test_registration_never_grants_admin_and_email_login_is_case_insensitive(cli
     login_response = c.post("/api/auth/login", json={"username_or_email": "NEWMEMBER@example.test", "password": "StrongPass123!"})
     # Email lookup is normalized; usernames remain case-sensitive by design.
     assert login_response.status_code == 200, login_response.text
+    assert login_response.json()["user"] == {"id": response.json()["id"], "username": "newmember", "role": "CONTRIBUTOR"}
+    assert login_response.json()["token_type"] == "bearer"
+
+
+def test_multipart_photo_submission_is_validated_and_returns_enriched_records(client, tmp_path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    from src.config import settings
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    c, _ = client; ids = seed(client)
+    auth = {"Authorization": f"Bearer {token(c, 'contrib', 'ContribPass123!')}"}
+    image = BytesIO()
+    Image.new("RGB", (2, 2), "red").save(image, format="PNG")
+    data = {"product_id": str(ids["product"]), "market_id": str(ids["market"]), "price": "500",
+            "observed_at": datetime.now(timezone.utc).isoformat(), "source_note": "Ticket de caisse"}
+    response = c.post("/api/prices", data=data, files={"photo": ("preuve.bin", image.getvalue(), "application/octet-stream")}, headers=auth)
+    assert response.status_code == 201, response.text
+    record = c.get("/api/me/prices", headers=auth).json()[0]
+    assert record["product_name"] == "Riz test"
+    assert record["market_name"] == "Sandaga"
+    assert record["photo_url"].startswith("/api/photos/")
+    assert "PHOTO" in record["reliability_labels"]
+    photo = c.get(record["photo_url"])
+    assert photo.status_code == 200
+    assert photo.headers["content-type"] == "image/png"
+    invalid = c.post("/api/prices", data={**data, "price": "501"}, files={"photo": ("bad.png", b"not an image", "image/png")}, headers=auth)
+    assert invalid.status_code == 422
+    oversized = c.post("/api/prices", data={**data, "price": "502"}, files={"photo": ("large.png", b"x" * (5 * 1024 * 1024 + 1), "image/png")}, headers=auth)
+    assert oversized.status_code == 413
+
+
+def test_search_returns_products_with_optional_category_filter(client):
+    c, _ = client; ids = seed(client)
+    assert [p["id"] for p in c.get("/api/prices/search?q=Riz&category_id=1").json()] == [ids["product"]]
+    assert c.get("/api/prices/search?q=Riz&category_id=999").json() == []
 
 
 def test_comparison_is_approved_only_sorted_and_has_lowest(client):
@@ -221,3 +263,4 @@ def test_openapi_has_core_api_contract_paths(client):
                 "/api/admin/prices/{price_id}/approve", "/api/admin/prices/{price_id}/reject"]
     for path in expected:
         assert path in paths, f"Route missing from OpenAPI: {path}"
+    assert "multipart/form-data" in paths["/api/prices"]["post"]["requestBody"]["content"]

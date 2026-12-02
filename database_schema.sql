@@ -47,6 +47,7 @@ CREATE TABLE price_records (
   price NUMERIC(12,2) NOT NULL CHECK (price > 0),
   observed_at TIMESTAMPTZ NOT NULL,
   source_note TEXT NOT NULL DEFAULT '',
+  photo_path VARCHAR(255),
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -79,4 +80,3 @@ CREATE TABLE audit_log (
 );
 
 CREATE INDEX ix_audit_log_actor_id ON audit_log(actor_id);
--- No photo/photo_path column by project decision.
