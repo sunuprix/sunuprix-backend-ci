@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60 * 8
     anomaly_threshold_percent: float = 40.0
     stale_after_days: int = 30
+    upload_dir: str = "uploads"
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

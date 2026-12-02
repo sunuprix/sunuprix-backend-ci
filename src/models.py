@@ -56,6 +56,7 @@ class PriceRecord(Base):
     price: Mapped[float] = mapped_column(Numeric(12, 2))
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     source_note: Mapped[str] = mapped_column(Text, default="")
+    photo_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="PENDING", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     product: Mapped[Product] = relationship(back_populates="price_records")

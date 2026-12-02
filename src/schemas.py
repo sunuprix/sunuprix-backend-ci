@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class UserCreate(BaseModel):
@@ -17,14 +17,28 @@ class UserCreate(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    username_or_email: str = Field(min_length=1, max_length=255)
+    username: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_legacy_identifier(cls, value):
+        if isinstance(value, dict) and "username" not in value and "username_or_email" in value:
+            value = {**value, "username": value["username_or_email"]}
+        return value
+
+
+class LoginUserOut(BaseModel):
+    id: int
+    username: str
+    role: str
 
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int
+    user: LoginUserOut
 
 
 class UserOut(BaseModel):
@@ -106,7 +120,15 @@ class PriceCreate(BaseModel):
     market_id: int
     price: float = Field(gt=0, le=1_000_000_000)
     observed_at: datetime
-    source_note: str = Field(default="", max_length=2000)
+    source_note: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("source_note")
+    @classmethod
+    def validate_source_note(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("La source ou la note est obligatoire")
+        return value
 
 
 class PriceOut(BaseModel):
