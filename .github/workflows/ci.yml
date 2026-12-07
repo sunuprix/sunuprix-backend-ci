@@ -53,3 +53,12 @@ jobs:
 
       - name: Resume
         run: echo "Image ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+      
+      - name: Declencher le deploiement (CD)
+        if: github.event_name == 'push'
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${{ secrets.DEPLOY_DISPATCH_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/sunuprix/sunuprix-deployment-cd/dispatches \
+            -d '{"event_type":"image-published","client_payload":{"service":"backend","tag":"${{ steps.vars.outputs.sha }}"}}'
