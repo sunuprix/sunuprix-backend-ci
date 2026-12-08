@@ -119,3 +119,56 @@ Les uploads sont enregistrés dans `UPLOAD_DIR` (par défaut `uploads/`, exclu d
 ## CI / GitHub
 
 La CI du dépôt d'équipe doit installer `requirements.txt`, exécuter `pytest`, puis construire et publier l'image uniquement si les tests passent. Les secrets Docker Hub et les secrets de déploiement restent dans GitHub Secrets/Kubernetes Secrets, jamais dans le dépôt. Cette livraison ne modifie pas les workflows ni le Dockerfile de B3.
+
+## Pipeline CI (GitHub Actions)
+
+Le workflow se trouve dans `.github/workflows/`. Il se lance à chaque Pull Request et à chaque push sur `main`.
+
+1. Installation des dépendances (`requirements.txt`) et exécution des tests avec `python -m pytest` (cette forme permet de trouver le package `src`).
+2. Construction de l'image Docker.
+3. Publication de l'image sur Docker Hub, avec un tag de 7 caractères (le début de l'identifiant du commit). L'image n'est publiée que si les tests passent.
+4. Envoi d'un signal `repository_dispatch` (`event_type` : `deploy`) au dépôt `sunuprix-deployment-cd`, avec `image` = `backend` et `image_tag` = le tag publié. [À COMPLÉTER après le premier test avec B4, sinon supprimer cette ligne]
+
+La branche `main` est protégée : Pull Request obligatoire, une approbation d'un autre membre et CI verte.
+
+## Secrets requis (GitHub)
+
+À créer dans Settings, Secrets and variables, Actions du dépôt. Les valeurs ne doivent jamais apparaître dans le code, les messages ou les captures d'écran.
+
+| Secret | Rôle |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | Nom du compte Docker Hub qui publie l'image |
+| `DOCKERHUB_TOKEN` | Jeton Docker Hub avec les droits Read & Write |
+| `CD_DISPATCH_TOKEN` | Jeton qui autorise l'envoi du signal vers `sunuprix-deployment-cd` |
+
+## Image Docker
+
+Image publique : [dijachou/sunuprix-backend](https://hub.docker.com/r/dijachou/sunuprix-backend)
+
+```bash
+docker pull dijachou/sunuprix-backend:<tag>
+docker run -p 8000:8000 \
+  -e DATABASE_URL="postgresql+psycopg://utilisateur:motdepasse@hote:5432/sunuprix" \
+  -e JWT_SECRET="une_cle_aleatoire_longue_et_privee" \
+  dijachou/sunuprix-backend:<tag>
+```
+
+L'image est construite à partir de `python:3.12-slim` et s'exécute sans les droits root (utilisateur `appuser`). Pour la construire en local : `docker build -t sunuprix-backend .`
+
+## Équipe
+
+| Groupe | Rôle | Membres |
+| --- | --- | --- |
+| B1 | Backend, base de données, données de démonstration | Jordie, Ryghen |
+| B2 | Frontend | Rassoul, Sissi |
+| B3 | CI, coordination, documentation | Patrice Dione, Khadidjatou Cissokho |
+| B4 | Déploiement Kubernetes et CD | Boveldy, Thierno |
+
+## Liens
+
+- Image Docker Hub backend : https://hub.docker.com/r/dijachou/sunuprix-backend
+- Image Docker Hub frontend : https://hub.docker.com/r/dijachou/sunuprix-frontend
+- Dépôt frontend : https://github.com/sunuprix/sunuprix-frontend-ci
+- Dépôt de déploiement : https://github.com/sunuprix/sunuprix-deployment-cd
+- Tableau Trello : https://trello.com/b/EIsQVfoG/sunuprix-projet-devops-l3-big-data
+
