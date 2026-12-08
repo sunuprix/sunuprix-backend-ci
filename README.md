@@ -119,3 +119,11 @@ Les uploads sont enregistrés dans `UPLOAD_DIR` (par défaut `uploads/`, exclu d
 ## CI / GitHub
 
 La CI du dépôt d'équipe doit installer `requirements.txt`, exécuter `pytest`, puis construire et publier l'image uniquement si les tests passent. Les secrets Docker Hub et les secrets de déploiement restent dans GitHub Secrets/Kubernetes Secrets, jamais dans le dépôt. Cette livraison ne modifie pas les workflows ni le Dockerfile de B3.
+
+## Liens du projet
+- Backend : https://github.com/sunuprix/sunuprix-backend-ci
+- Frontend : https://github.com/sunuprix/sunuprix-frontend-ci
+- Déploiement : https://github.com/sunuprix/sunuprix-deployment-cd
+- Image backend : https://hub.docker.com/r/dijachou/sunuprix-backend
+- Image frontend : https://hub.docker.com/r/dijachou/sunuprix-frontend
+- Tableau Trello : https://trello.com/b/EIsQVfoG/sunuprix-projet-devops-l3-big-data
